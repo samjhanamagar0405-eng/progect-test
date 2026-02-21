@@ -1,0 +1,37 @@
+name: ShadowRipper099_Manual_Extractor
+on:
+  workflow_dispatch:
+    inputs:
+      file_url:
+        description: 'Direct Link of your .obb or .bundle file'
+        required: true
+        default: ''
+
+jobs:
+  extract-assets:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Download AssetStudio Tool
+        run: |
+          curl -L -o AssetStudio.zip "https://github.com/Perfare/AssetStudio/releases/download/v0.16.47/AssetStudio.net472.v0.16.47.zip"
+          powershell Expand-Archive AssetStudio.zip -DestinationPath ./AssetStudio
+
+      - name: Download Game File
+        run: |
+          curl -L -o game_file.bundle "${{ github.event.inputs.file_url }}"
+
+      - name: Extracting 3D Models and Textures
+        run: |
+          mkdir output
+          # Note: Yo step le auto-export garchha (Texture2D ra Mesh)
+          ./AssetStudio/AssetStudioModCreator.exe game_file.bundle ./output
+
+      - name: Upload Extracted Files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Extracted-FF-Models
+          path: output/
+          retention-days: 1
