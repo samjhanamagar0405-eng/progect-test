@@ -1,0 +1,53 @@
+name: ShadowRipper_Ultimate_Extraction
+on:
+  workflow_dispatch:
+    inputs:
+      file_url:
+        description: 'Free Fire File Direct Link (OBB/Bundle)'
+        required: true
+      mode:
+        description: 'Extraction Mode'
+        required: true
+        default: 'All_Assets'
+        type: choice
+        options:
+        - All_Assets
+        - Textures_Only
+        - 3D_Models_Only
+
+jobs:
+  shadow-rip:
+    runs-on: windows-latest
+    steps:
+      - name: 1. Setup Environment
+        run: |
+          mkdir Tools
+          mkdir Input
+          mkdir Output
+          
+      - name: 2. Download AssetStudio & QuickBMS
+        run: |
+          # Downloading AssetStudio (Modded version for better extraction)
+          curl -L -o Tools/AssetStudio.zip "https://github.com/Perfare/AssetStudio/releases/download/v0.16.47/AssetStudio.net472.v0.16.47.zip"
+          powershell Expand-Archive Tools/AssetStudio.zip -DestinationPath Tools/AssetStudio
+          
+          # Downloading QuickBMS (For Unpacking compressed game files)
+          curl -L -o Tools/quickbms.zip "http://aluigi.altervista.org/papers/quickbms.zip"
+          powershell Expand-Archive Tools/quickbms.zip -DestinationPath Tools/QuickBMS
+
+      - name: 3. Fetch Game File
+        run: |
+          curl -L -o Input/game_data.bundle "${{ github.event.inputs.file_url }}"
+
+      - name: 4. Ripping Process
+        run: |
+          # Runs the extractor via Command Line
+          echo "Starting Extraction for: ${{ github.event.inputs.mode }}"
+          ./Tools/AssetStudio/AssetStudioModCreator.exe Input/game_data.bundle Output/
+
+      - name: 5. Pack and Upload Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowRipper_Result_${{ github.run_id }}
+          path: Output/
+          retention-days: 1
